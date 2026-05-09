@@ -1,45 +1,32 @@
+use std::io;
 use std::io::Write;
-use std::thread::sleep;
-use std::{io, time::Duration};
 
-use crossterm::{
-    QueueableCommand,
-    terminal::{disable_raw_mode, enable_raw_mode, size},
-};
+use crossterm::QueueableCommand;
 
-use crate::tgp::Tgp;
+use crate::raycast::create_image;
+use crate::render_modes::ppm::PPM;
+use crate::renderer::Renderer;
 
-mod tgp;
+mod pixel;
+mod ray;
+mod raycast;
+mod render;
+mod render_modes;
+mod renderer;
 
 fn main() -> io::Result<()> {
-    enable_raw_mode()?;
     // `size()` is (columns, rows) in terminal cells — not pixel height/width.
-    let (cols, rows) = size().unwrap();
+    let aspect_ratio = 16.0 / 9.0;
+    let image_width = 900;
+    let image_height = i32::max((image_width as f32 / aspect_ratio) as i32, 1);
 
-    let mut t = Tgp::new();
-    t.add_cdate('f', "24".to_string());
-    t.add_cdate('a', "T".to_string());
-    // s,v = source bitmap width/height in pixels (here one pixel sample per cell for payload size).
-    t.add_cdate('s', format!("{cols}"));
-    t.add_cdate('v', format!("{rows}"));
-    // c,r = placement size in cells; Kitty scales the image to this rectangle (see graphics-protocol).
-    t.add_cdate('c', format!("{cols}"));
-    t.add_cdate('r', format!("{rows}"));
+    let mut t = Renderer::new(PPM::new(image_width, image_height));
 
     let mut stdout = io::stdout();
 
-    let frames = 1000.0;
-    for i in 1..frames as i32 {
-        t.payload =
-            vec![(lerp(0.0, 255.0, i as f32 / frames)).ceil() as u8; (cols * rows * 3) as usize];
-        stdout.queue(&t)?;
-        stdout.flush()?;
-        sleep(Duration::from_millis(16));
-    }
-    disable_raw_mode()?;
-    Ok(())
-}
+    t.pixels = create_image(image_width, image_height);
+    stdout.queue(&t)?;
+    stdout.flush()?;
 
-fn lerp(v0: f32, v1: f32, t: f32) -> f32 {
-    return (1.0 - t) * v0 + t * v1;
+    Ok(())
 }

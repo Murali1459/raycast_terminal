@@ -2,31 +2,35 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use std::collections::HashMap;
 
-use crossterm::Command;
+use crate::pixel::Pixel;
+use crate::render::Render;
 
 const ESCAPE: &str = "\x1b";
 
 #[derive(Debug, Clone)]
 pub struct Tgp {
     cdata: HashMap<char, String>,
-    pub payload: Vec<u8>,
 }
 
 impl Tgp {
-    pub fn new() -> Self {
+    pub fn new(cols: i32, rows: i32) -> Self {
         Self {
-            cdata: HashMap::new(),
-            payload: Vec::new(),
+            cdata: HashMap::from([
+                ('f', "24".to_string()),
+                ('a', "T".to_string()),
+                // s,v = source bitmap width/height in pixels (here one pixel sample per cell for payload size).
+                ('s', format!("{cols}")),
+                ('v', format!("{rows}")),
+                // c,r = placement size in cells; Kitty scales he image to this rectangle (see graphics-protocol).
+                ('c', format!("{cols}")),
+                ('r', format!("{rows}")),
+            ]),
         }
-    }
-
-    pub fn add_cdate(&mut self, k: char, t: String) {
-        self.cdata.insert(k, t);
     }
 }
 
-impl Command for Tgp {
-    fn write_ansi(&self, f: &mut impl std::fmt::Write) -> std::fmt::Result {
+impl Render for Tgp {
+    fn render(&self, pixels: &Vec<Pixel>, f: &mut impl std::fmt::Write) -> std::fmt::Result {
         let cdata: String = self
             .cdata
             .iter()
@@ -34,8 +38,16 @@ impl Command for Tgp {
             .collect::<Vec<_>>()
             .join(",");
 
+        let mut pixel_vec: Vec<u8> = Vec::new();
+
+        for k in pixels {
+            pixel_vec.push(k.r);
+            pixel_vec.push(k.g);
+            pixel_vec.push(k.b);
+        }
+
         // Base64 encode the whole payload first
-        let b64 = BASE64_STANDARD.encode(&self.payload);
+        let b64 = BASE64_STANDARD.encode(&pixel_vec);
 
         // Now chunk the base64 string
         let chunk_size = 4096;

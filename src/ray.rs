@@ -1,6 +1,8 @@
+use std::ops::Range;
+
 use glam::Vec3;
 
-use crate::pixel::Pixel;
+use crate::{hittable::Hittable, pixel::Pixel};
 
 #[derive(Debug)]
 pub struct Ray {
@@ -17,9 +19,14 @@ impl Ray {
         self.origin + t * self.direction
     }
 
-    pub(crate) fn color(&self) -> crate::pixel::Pixel {
-        if self.hit_sphere(Vec3::new(0.0, 0.0, -5.0), 0.9) {
-            return Pixel::from_vec3(Vec3::new(1.0, 0.0, 0.0));
+    pub(crate) fn color(&self, world: &dyn Hittable) -> crate::pixel::Pixel {
+        let range = Range {
+            start: 0.0,
+            end: f32::INFINITY,
+        };
+        if let Some(hit) = world.hit(self, range) {
+            let color = 0.5 * (hit.normal + Vec3::new(1.0, 1.0, 1.0));
+            return Pixel::from_vec3(color);
         }
         let unit_dir = self.direction.normalize();
         let a = 0.5 * (unit_dir.y + 1.0);
@@ -27,12 +34,7 @@ impl Ray {
         return Pixel::from_vec3(color);
     }
 
-    fn hit_sphere(&self, centre: Vec3, raidus: f32) -> bool {
-        let oc = centre - self.origin;
-        let a = self.direction.dot(self.direction);
-        let b = -2.0 * self.direction.dot(oc);
-        let c = oc.dot(oc) - raidus * raidus;
-        let discriminant = b * b - 4.0 * a * c;
-        discriminant >= 0.0
+    pub fn is_inside_normal(&self, normal: Vec3) -> bool {
+        self.direction.dot(normal) > 0.0
     }
 }

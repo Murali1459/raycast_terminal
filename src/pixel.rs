@@ -11,10 +11,11 @@ impl Pixel {
     }
 
     pub(crate) fn from_vec3(color: glam::Vec3) -> Pixel {
+        let interval = 0.000..0.999;
         Self {
-            r: (255.999 * color.x) as u8,
-            g: (255.999 * color.y) as u8,
-            b: (255.999 * color.z) as u8,
+            r: (256.0 * color.x.clamp(interval.start, interval.end)) as u8,
+            g: (256.0 * color.y.clamp(interval.start, interval.end)) as u8,
+            b: (256.0 * color.z.clamp(interval.start, interval.end)) as u8,
         }
     }
 }

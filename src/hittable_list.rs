@@ -1,7 +1,7 @@
 use std::ops::Range;
 
 use crate::{
-    hittable::{self, HitRecord, Hittable},
+    hittable::{HitRecord, Hittable},
     ray::Ray,
 };
 

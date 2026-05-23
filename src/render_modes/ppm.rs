@@ -1,26 +1,22 @@
 use crate::render::Render;
 
-pub struct PPM {
-    width: i32,
-    height: i32,
-}
+pub struct PPM {}
 
 impl PPM {
-    pub fn new(cols: i32, rows: i32) -> Self {
-        Self {
-            width: cols,
-            height: rows,
-        }
+    pub fn new() -> Self {
+        Self {}
     }
 }
 
 impl Render for PPM {
     fn render(
         &self,
+        iwidth: i32,
+        iheight: i32,
         pixels: &Vec<crate::pixel::Pixel>,
         f: &mut impl std::fmt::Write,
     ) -> std::fmt::Result {
-        let headers = format!("P3\n{} {}\n255\n", self.width, self.height);
+        let headers = format!("P3\n{} {}\n255\n", iwidth, iheight);
         f.write_str(&headers)?;
         for pixel in pixels {
             let p = format!("{} {} {}\n", pixel.r, pixel.g, pixel.b);
